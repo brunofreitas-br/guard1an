@@ -9,6 +9,7 @@ from typing import Any
 from guard1an.core.context import AgentContext, ToolCallContext
 from guard1an.core.result import GuardAction, GuardResult
 from guard1an.guards.base import BaseGuard
+from guard1an.guards.content_guard import ContentGuard
 from guard1an.guards.input_guard import InputGuard
 from guard1an.guards.output_guard import OutputGuard
 from guard1an.guards.rate_guard import RateGuard
@@ -75,6 +76,7 @@ class Guard1an:
             "tool_guard": ToolGuard(config=guards_config.get("tools", {})),
             "output_guard": OutputGuard(config=guards_config.get("output", {})),
             "rate_guard": RateGuard(config=guards_config.get("rate_and_cost", {})),
+            "content_guard": ContentGuard(config=guards_config.get("content", {})),
         }
 
     # ── Evaluation Methods ────────────────────────────────────────────
@@ -162,6 +164,75 @@ class Guard1an:
         """Quick check for output text without full context."""
         ctx = AgentContext(agent_name=agent_name, output_text=text)
         return self.evaluate_output(ctx)
+
+    def evaluate_content(
+        self,
+        content: str,
+        source: str = "unknown",
+        agent_name: str = "unnamed-agent",
+    ) -> GuardResult:
+        """Evaluate content consumed by the agent (RAG docs, tool responses, etc.)
+
+        Detects indirect injection — malicious instructions hidden in data
+        that flows into the agent from external sources.
+
+        Args:
+            content: The content to scan.
+            source: Where it came from ("rag", "tool_response", "api", "document").
+            agent_name: Agent name for logging.
+
+        Returns:
+            GuardResult with threat assessment.
+        """
+        guard = self._guards.get("content_guard")
+        if not guard or not guard.enabled:
+            return GuardResult.allow("content_guard")
+
+        ctx = AgentContext(agent_name=agent_name)
+        result = guard.evaluate_content(ctx, content, source=source)
+        self._logger.log_guard_result("content", ctx, result)
+
+        if result.is_blocked and self._policy_engine.global_mode == "monitor":
+            return GuardResult.warn(
+                guard_name=result.guard_name,
+                reason=f"[MONITOR MODE] Would block: {result.reason}",
+                risk_score=result.risk_score,
+                details=result.details,
+            )
+
+        return result
+
+    @staticmethod
+    def scan(
+        policy: dict[str, Any] | None = None,
+        categories: list | None = None,
+        intensity: str = "standard",
+    ) -> Any:
+        """Run an automated security scan against the current shield configuration.
+
+        Tests the shield with a curated library of attack payloads and generates
+        a vulnerability report.
+
+        Args:
+            policy: Optional policy dict (uses defaults if None).
+            categories: Filter to specific attack categories (None = all).
+            intensity: "quick" (critical only), "standard" (all), "thorough" (all + extra).
+
+        Returns:
+            ScanReport with vulnerabilities, score, and remediation advice.
+
+        Usage:
+            report = Guard1an.scan()
+            print(report.summary())
+            print(report.full())
+        """
+        from guard1an.scanner.report import ScanReport
+        from guard1an.scanner.runner import ScanRunner
+
+        shield = Guard1an(policy=policy) if policy else Guard1an()
+        runner = ScanRunner(shield)
+        result = runner.run(categories=categories, intensity=intensity)
+        return ScanReport(result)
 
     # ── Internal ──────────────────────────────────────────────────────
 
