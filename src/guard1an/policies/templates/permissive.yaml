@@ -1,0 +1,59 @@
+# Guard1an Policy — Permissive Mode
+# Monitor only. Logs everything, blocks nothing.
+# Use this to understand agent behavior before enforcing policies.
+
+version: "1.0"
+
+agent:
+  name: "my-agent"
+
+guards:
+  input:
+    enabled: true
+    mode: "monitor"
+    injection_detection:
+      enabled: true
+      sensitivity: "low"
+    jailbreak_detection:
+      enabled: true
+    pii_detection:
+      enabled: false
+
+  tools:
+    enabled: true
+    mode: "monitor"
+    rules: []
+    rate_limits:
+      max_calls_per_minute: 120
+      max_calls_per_session: 1000
+
+  output:
+    enabled: true
+    mode: "monitor"
+    pii_protection:
+      enabled: true
+      action: "redact"
+      types: []
+    secret_protection:
+      enabled: true
+      action: "redact"
+    max_output_tokens: 100000
+
+  rate_and_cost:
+    enabled: true
+    max_tokens_per_session: 500000
+    max_session_duration_seconds: 1800
+    max_cost_per_session_usd: 50.0
+    loop_detection:
+      enabled: true
+      threshold: 10
+
+logging:
+  level: "verbose"
+  destination: "stdout"
+
+alerts:
+  webhook_url: ""
+  alert_on:
+    - "injection_blocked"
+    - "secret_leaked"

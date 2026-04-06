@@ -1,0 +1,69 @@
+# Guard1an Policy — Moderate Mode
+# Balanced protection. Good default for most use cases.
+# Blocks clear threats, warns on ambiguous signals.
+
+version: "1.0"
+
+agent:
+  name: "my-agent"
+
+guards:
+  input:
+    enabled: true
+    mode: "enforce"
+    injection_detection:
+      enabled: true
+      sensitivity: "medium"
+    jailbreak_detection:
+      enabled: true
+    pii_detection:
+      enabled: false
+
+  tools:
+    enabled: true
+    mode: "enforce"
+    rules: []
+    # Add your tool rules here. Example:
+    # - tool: "sql_query"
+    #   allow: true
+    #   constraints:
+    #     databases: ["analytics_db"]
+    #     operations: ["SELECT"]
+    # - tool: "*"
+    #   allow: false
+    rate_limits:
+      max_calls_per_minute: 60
+      max_calls_per_session: 500
+
+  output:
+    enabled: true
+    mode: "enforce"
+    pii_protection:
+      enabled: true
+      action: "redact"
+      types: []
+    secret_protection:
+      enabled: true
+      action: "block"
+    max_output_tokens: 50000
+
+  rate_and_cost:
+    enabled: true
+    max_tokens_per_session: 200000
+    max_session_duration_seconds: 600
+    max_cost_per_session_usd: 10.0
+    loop_detection:
+      enabled: true
+      threshold: 5
+
+logging:
+  level: "standard"
+  destination: "stdout"
+
+alerts:
+  webhook_url: ""
+  alert_on:
+    - "injection_blocked"
+    - "tool_violation"
+    - "secret_leaked"
+    - "cost_limit_reached"

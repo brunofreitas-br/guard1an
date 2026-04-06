@@ -1,0 +1,74 @@
+# Guard1an Policy — Strict Mode
+# All guards enabled, aggressive detection, block by default.
+# Use this for high-security environments (finance, healthcare, gov).
+
+version: "1.0"
+
+agent:
+  name: "my-agent"
+
+guards:
+  input:
+    enabled: true
+    mode: "enforce"
+    injection_detection:
+      enabled: true
+      sensitivity: "high"
+    jailbreak_detection:
+      enabled: true
+    pii_detection:
+      enabled: true
+      types: ["cpf", "cnpj", "credit_card", "email", "ssn"]
+
+  tools:
+    enabled: true
+    mode: "enforce"
+    rules:
+      # Define your allowed tools explicitly.
+      # Everything not listed is blocked.
+      # - tool: "my_tool"
+      #   allow: true
+      #   constraints:
+      #     databases: ["analytics_db"]
+      #     operations: ["SELECT"]
+      - tool: "*"
+        allow: false
+        on_violation: "block_and_alert"
+    rate_limits:
+      max_calls_per_minute: 20
+      max_calls_per_session: 100
+
+  output:
+    enabled: true
+    mode: "enforce"
+    pii_protection:
+      enabled: true
+      action: "block"
+      types: ["cpf", "cnpj", "credit_card", "email", "phone_br", "ssn"]
+    secret_protection:
+      enabled: true
+      action: "block"
+    max_output_tokens: 10000
+
+  rate_and_cost:
+    enabled: true
+    max_tokens_per_session: 50000
+    max_session_duration_seconds: 120
+    max_cost_per_session_usd: 1.0
+    loop_detection:
+      enabled: true
+      threshold: 3
+
+logging:
+  level: "verbose"
+  destination: "stdout"
+
+alerts:
+  webhook_url: ""
+  alert_on:
+    - "injection_blocked"
+    - "tool_violation"
+    - "secret_leaked"
+    - "pii_leaked"
+    - "cost_limit_reached"
+    - "loop_detected"
