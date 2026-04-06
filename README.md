@@ -251,6 +251,10 @@ For agents that take 2-10 seconds to respond, Guard1an adds <2% overhead.
 |---|---|---|
 | LangChain / LangGraph | ✅ Supported | `pip install 'guard1an[langchain]'` |
 | CrewAI | ✅ Supported | `pip install 'guard1an[crewai]'` |
+| PydanticAI | ✅ Supported | `pip install 'guard1an[pydantic-ai]'` |
+| Agno | ✅ Supported | `pip install 'guard1an[agno]'` |
+| LlamaIndex | ✅ Supported | `pip install 'guard1an[llamaindex]'` |
+| OpenAI Agents SDK | ✅ Supported | `pip install 'guard1an[openai-agents]'` |
 | Generic Python | ✅ Supported | `pip install guard1an` |
 | AutoGen | 🔜 Coming soon | — |
 | Semantic Kernel | 🔜 Coming soon | — |
